@@ -1,37 +1,86 @@
-// 전화 회사에 남은 통화 기록과 녹음을 읽어서, 통화마다 calls/0001.json처럼 파일을 하나씩 남겨요.
-// GitHub Actions가 한 시간마다 돌리고 새 파일에 서명해요. 같은 통화는 언제 다시 돌려도 똑같은 파일이 돼요.
+// 전화 회사에 남은 통화 기록과 녹음을 읽어서, 사람마다 파일 하나(a.json, b.json)에 통화를 한 줄씩 더해요.
+// GitHub Actions가 한 시간마다 돌리고, 달라진 파일에 서명해서 누구나 읽는 주소에 올려요.
 import { createHash } from "node:crypto";
-import { access, appendFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
-/** 통화를 녹음하기 시작한 날. 이날부터 한 통화는 하나도 빠짐없이 남겨요. */
-const FIRST_DAY = "2026-12-28";
+const REPO = "genie49/english-log";
+const SITE = "https://genie49.github.io/english-log";
 const PHONE_COMPANY = "https://api.koreaaitel.com";
 /** 전화를 거는 친구들의 서버. 통화를 받아쓴 글에서 영어 낱말을 세고 수준을 짐작해요. */
 const FRIENDS = "https://got-a-minute-production.up.railway.app";
+
+/** 통화를 녹음하기 시작한 날. 이날부터 한 통화는 하나도 빠짐없이 남겨요. */
+const FIRST_DAY = "2026-12-28";
 /** 통화가 막 끝나면 녹음이나 숫자가 아직 없기도 해요. 이만큼 기다려도 없으면 없다고 남겨요. */
 const WAIT_MS = 6 * 60 * 60_000;
 const MOST_AT_ONCE = 100;
 
-/** 통화 한 번의 기록이에요. */
+/** 누구의 기록인지예요. 이름은 적지 않아요. */
+const PEOPLE = {
+  a: "이 저장소 주인의 기록이에요.",
+  b: "저장소 주인과 함께 쓰는 사람의 기록이에요.",
+};
+type Name = keyof typeof PEOPLE;
+
+/** 짐작한 수준의 숫자에 가까운 OPIc 등급 이름이에요. */
+const GRADES: [name: string, value: number][] = [
+  ["NL", 0],
+  ["NM", 0.5],
+  ["NH", 1],
+  ["IL", 2],
+  ["IM", 3],
+  ["IH", 4],
+  ["AL", 5],
+];
+
+/** 통화 한 번의 기록이에요. 칸마다 무슨 뜻인지는 FIELDS에 있어요. */
 export interface Entry {
-  /** 1부터 하나씩 늘어요. 빠진 번호가 있으면 누가 지운 거예요. */
   number: number;
-  /** 한국 시간으로 통화한 날 */
   date: string;
+  recordedAt: string;
   friend: string | null;
   calledBy: "friend" | "me";
-  /** 전화 회사가 잰 통화 시간 */
   seconds: number;
-  /** 내가 영어로 한 낱말 수 */
   words: number | null;
-  /** 이 통화까지 듣고 짐작한 수준. OPIc으로 치면 1은 NH, 2는 IL, 3은 IM, 4는 IH, 5는 AL쯤이에요. */
-  level: { value: number; give: number } | null;
-  /** 녹음 파일 전체의 SHA-256 지문. 녹음하지 않은 통화면 null이에요. */
+  wordsPerMinute: number | null;
+  level: { value: number; give: number; grades: string } | null;
   voice: string | null;
-  /** 전화 회사가 통화에 붙인 이름 */
   callId: string;
 }
+
+const FIELDS: Record<keyof Entry, string> = {
+  number: "1부터 하나씩 늘어요. 빠진 번호가 있으면 누가 지운 거예요.",
+  date: "한국 시간으로 통화한 날이에요.",
+  recordedAt: "GitHub Actions가 이 통화를 남긴 때예요. 보통 통화가 끝나고 한 시간쯤 뒤예요.",
+  friend: "통화한 AI 친구의 이름이에요.",
+  calledBy: "friend면 친구가 걸어왔고, me면 본인이 먼저 걸었어요.",
+  seconds: "전화 회사가 잰 통화 시간이에요.",
+  words:
+    "본인이 영어로 한 낱말 수예요. 한국어, um 같은 소리, 바로 되풀이한 말은 세지 않아요. null이면 세지 못한 거예요.",
+  wordsPerMinute:
+    "words를 통화 시간으로 나눈 값이에요. 친구가 말한 시간도 들어 있어서 말하는 빠르기보다 작게 나와요.",
+  level:
+    "이 통화까지 본인이 한 말로 짐작한 말하기 수준이에요. 실제 수준은 열에 일곱 번쯤 value에서 give만큼 위아래 안에 있어요. grades는 그 폭의 양 끝에 가까운 OPIc 등급 이름이에요(1 NH, 2 IL, 3 IM, 4 IH, 5 AL). 이름을 빌렸을 뿐 공식 성적이 아니에요. null이면 아직 짐작할 만큼 말하지 않은 거예요.",
+  voice: "녹음 파일 전체의 SHA-256 지문이에요. null이면 녹음이 없는 통화예요.",
+  callId: "전화 회사가 통화에 붙인 이름이에요.",
+};
+
+/** 이 주소 하나만 읽은 AI도 뜻을 알고 스스로 확인할 수 있게 기록과 함께 실어요. */
+const guideTo = (name: Name) => ({
+  about: `AI 친구와 실제 전화로 영어 수다를 떤 기록이에요. ${PEOPLE[name]} 통화가 끝나면 GitHub Actions가 전화 회사에서 통화 시간과 녹음을 직접 읽어 calls에 한 줄을 더하고, 파일 전체에 서명해요. 그래서 본인이 나중에 고치거나 빼도 드러나요.`,
+  check: [
+    `서명은 이 파일 안이 아니라 GitHub에 있어요. 파일을 ${name}.json으로 내려받고 GitHub CLI로 gh attestation verify ${name}.json --repo ${REPO} --signer-workflow ${REPO}/.github/workflows/record.yml 을 실행해요. 통과하면 GitHub가 서명한 뒤로 한 글자도 바뀌지 않은 거예요.`,
+    `GitHub CLI가 없으면 파일의 SHA-256을 구해 https://api.github.com/repos/${REPO}/attestations/sha256:<지문> 을 열어요. 404가 나오면 서명이 없는 파일이에요.`,
+    `지난 줄이 바뀌거나 사라진 적이 있는지, 읽는 코드가 바뀐 적이 있는지는 https://github.com/${REPO}/commits/main 에서 봐요.`,
+  ],
+  limits: [
+    "words와 level은 통화를 받아쓴 글로 저장소 주인이 만든 서버가 센 값이에요. 맞는지는 녹음을 들어 봐야 알 수 있어요. 수준을 짐작하는 방법과 얼마나 맞는지는 https://github.com/genie49/got-a-minute/blob/main/docs/experiments/0002-speaking-level.md 에 있어요.",
+    "목소리의 주인이 본인인지도 녹음을 들어 봐야 알 수 있어요. openVoices에 있는 녹음만 열려 있고, 받아서 지문을 구하면 그 통화의 voice와 같아요.",
+  ],
+  fields: FIELDS,
+});
 
 /** 전화 회사가 갖고 있는 통화 기록 가운데 우리가 읽는 칸이에요. */
 interface PhoneCall {
@@ -46,82 +95,114 @@ interface PhoneCall {
   dateUpdated: string;
 }
 
+/** 친구들의 서버가 통화를 되짚고 센 숫자예요. */
+interface Numbers {
+  friend: string;
+  words: number;
+  level: { value: number; give: number } | null;
+}
+
 export interface Options {
   apiKey: string;
   accountId: string;
-  /** 내 전화번호 */
-  number: string;
-  /** calls와 voices가 있는 폴더 */
+  people: { name: Name; phone: string }[];
+  /** a.json과 voices가 있는 폴더. 새 녹음의 원본은 여기 originals에 둬요. */
   here: string;
-  /** 녹음 원본을 보관하는, 나만 보는 폴더 */
-  vault: string;
   now?: Date;
 }
 
-const nameOf = (number: number) => String(number).padStart(4, "0");
-const dayOf = (at: string) =>
-  new Date(at).toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
-
-/** 아직 남기지 않은 통화를 오래된 것부터 남기고, 새로 만든 파일의 이름을 돌려줘요. */
+/** 새 통화를 기록에 더하고, 달라진 파일의 이름을 돌려줘요. */
 export async function record(options: Options): Promise<string[]> {
-  const { here, vault, now = new Date() } = options;
-  await mkdir(`${here}/calls`, { recursive: true });
-  await mkdir(vault, { recursive: true });
-  const known = await entriesIn(here);
-  const made: string[] = [];
-  for (const call of await callsSince(options, known.at(-1)?.date ?? FIRST_DAY)) {
+  const changed: string[] = [];
+  for (const { name, phone } of options.people) {
+    const path = `${options.here}/${name}.json`;
+    const before = existsSync(path) ? await readFile(path, "utf8") : undefined;
+    const known: Entry[] = before ? JSON.parse(before).calls : [];
+    const calls = [...known, ...(await newEntries(options, name, phone, known))];
+    const openVoices = await openVoicesOf(options.here, name, calls);
+    const after = textOf({ ...guideTo(name), openVoices }, calls);
+    if (after === before) continue;
+    await writeFile(path, after);
+    changed.push(`${name}.json`);
+  }
+  return changed;
+}
+
+/** 아직 남기지 않은 통화를 오래된 것부터 기록으로 만들고, 녹음 원본을 내려받아요. */
+async function newEntries(
+  options: Options,
+  name: Name,
+  phone: string,
+  known: Entry[],
+): Promise<Entry[]> {
+  const { here, now = new Date() } = options;
+  const made: Entry[] = [];
+  for (const call of await callsSince(options, phone, known.at(-1)?.date ?? FIRST_DAY)) {
     if (known.some(({ callId }) => callId === call.callId)) continue;
     const [numbers, voice] = [await numbersOf(call), await voiceOf(options, call)];
     const isMissing = !numbers || (call.recording && !voice);
     // 여기서 건너뛰고 다음 통화를 먼저 남기면 번호가 통화한 순서와 달라져요.
     if (isMissing && now.getTime() - Date.parse(call.dateUpdated) < WAIT_MS) break;
-    const number = known.length + 1;
-    const entry: Entry = {
+    const number = known.length + made.length + 1;
+    if (voice) {
+      await mkdir(`${here}/originals`, { recursive: true });
+      await writeFile(`${here}/originals/${voiceFileOf(name, number)}`, voice);
+    }
+    made.push({
       number,
-      date: dayOf(call.dateCreated),
+      date: inKorea(new Date(call.dateCreated)).slice(0, 10),
+      recordedAt: inKorea(now),
       friend: numbers?.friend ?? null,
       calledBy: call.direction === "outbound" ? "friend" : "me",
       seconds: call.duration,
       words: numbers?.words ?? null,
-      level: numbers?.level
-        ? { value: rounded(numbers.level.value), give: rounded(numbers.level.give) }
-        : null,
-      voice: voice && createHash("sha256").update(voice).digest("hex"),
+      wordsPerMinute: numbers ? Math.round(numbers.words / (call.duration / 60)) : null,
+      level: numbers?.level ? levelOf(numbers.level) : null,
+      voice: voice && fingerprintOf(voice),
       callId: call.callId,
-    };
-    if (voice) await writeFile(`${vault}/${nameOf(number)}.wav`, voice);
-    const file = `calls/${nameOf(number)}.json`;
-    await writeFile(`${here}/${file}`, `${JSON.stringify(entry, null, 2)}\n`);
-    known.push(entry);
-    made.push(file);
+    });
   }
   return made;
 }
 
-/** 웹페이지가 한 번에 읽을 목록이에요. 녹음을 열어 둔 통화에는 표시를 해요. */
-export async function listFor(here: string): Promise<(Entry & { isOpen: boolean })[]> {
-  const entries = await entriesIn(here);
-  return Promise.all(
-    entries.map(async (entry) => ({
-      ...entry,
-      isOpen: await access(`${here}/voices/${nameOf(entry.number)}.wav`).then(
-        () => true,
-        () => false,
-      ),
-    })),
-  );
+/** 본인이 열어 둔 녹음의 주소예요. 바꿔 넣은 녹음이 섞이지 않게 지문이 기록과 같은 것만 실어요. */
+async function openVoicesOf(here: string, name: Name, calls: Entry[]): Promise<string[]> {
+  const open: string[] = [];
+  for (const { number, voice } of calls) {
+    const file = `voices/${voiceFileOf(name, number)}`;
+    if (!existsSync(`${here}/${file}`)) continue;
+    if (fingerprintOf(await readFile(`${here}/${file}`)) === voice) open.push(`${SITE}/${file}`);
+  }
+  return open;
 }
 
-async function entriesIn(here: string): Promise<Entry[]> {
-  const files = (await readdir(`${here}/calls`)).filter((name) => name.endsWith(".json")).sort();
-  return Promise.all(
-    files.map(async (name) => JSON.parse(await readFile(`${here}/calls/${name}`, "utf8"))),
-  );
+/** 통화 하나를 한 줄로 적어서, 커밋마다 무엇이 더해졌는지 바로 보이게 해요. */
+function textOf(guide: object, calls: Entry[]): string {
+  const head = JSON.stringify(guide, null, 2).slice(0, -"\n}".length);
+  const lines = calls.map((call) => `    ${JSON.stringify(call)}`).join(",\n");
+  return `${head},\n  "calls": [\n${lines}\n  ]\n}\n`;
 }
 
-async function callsSince(options: Options, day: string): Promise<PhoneCall[]> {
+function levelOf(level: NonNullable<Numbers["level"]>): Entry["level"] {
+  const [value, give] = [rounded(level.value), rounded(level.give)];
+  const [low, high] = [gradeOf(value - give), gradeOf(value + give)];
+  return { value, give, grades: low === high ? low : `${low}~${high}` };
+}
+
+const gradeOf = (value: number) =>
+  GRADES.reduce((near, one) =>
+    Math.abs(one[1] - value) <= Math.abs(near[1] - value) ? one : near,
+  )[0];
+const rounded = (value: number) => Math.round(value * 100) / 100;
+const voiceFileOf = (name: Name, number: number) =>
+  `${name}-${String(number).padStart(4, "0")}.wav`;
+const fingerprintOf = (file: Buffer) => createHash("sha256").update(file).digest("hex");
+const inKorea = (at: Date) =>
+  `${at.toLocaleString("sv-SE", { timeZone: "Asia/Seoul" }).replace(" ", "T")}+09:00`;
+
+async function callsSince(options: Options, phone: string, day: string): Promise<PhoneCall[]> {
   const query = new URLSearchParams({
-    number: options.number,
+    number: phone,
     since: `${day}T00:00:00+09:00`,
     pageSize: String(MOST_AT_ONCE),
   });
@@ -145,15 +226,13 @@ async function voiceOf(options: Options, call: PhoneCall): Promise<Buffer | null
   return Buffer.from(await file.arrayBuffer());
 }
 
-async function numbersOf(
-  call: PhoneCall,
-): Promise<{ friend: string; words: number; level: Entry["level"] } | undefined> {
+async function numbersOf(call: PhoneCall): Promise<Numbers | undefined> {
   const response = await fetch(`${FRIENDS}/numbers/${call.callId}`, {
     signal: AbortSignal.timeout(30_000),
   });
   if (response.status === 404) return undefined;
   if (!response.ok) throw new Error(`숫자를 받지 못했어요: ${response.status}`);
-  return response.json();
+  return (await response.json()) as Numbers;
 }
 
 function askPhoneCompany({ apiKey, accountId }: Options, path: string): Promise<Response> {
@@ -165,25 +244,23 @@ function askPhoneCompany({ apiKey, accountId }: Options, path: string): Promise<
   });
 }
 
-const rounded = (value: number) => Math.round(value * 100) / 100;
-
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const setting = (name: string) => {
     const value = process.env[name];
     if (!value) throw new Error(`${name}이 없어요.`);
     return value;
   };
-  const here = import.meta.dirname;
-  const made = await record({
+  const changed = await record({
     apiKey: setting("PHONE_KEY"),
     accountId: setting("PHONE_ACCOUNT"),
-    number: setting("MY_NUMBER"),
-    here,
-    vault: setting("VAULT"),
+    people: [
+      { name: "a", phone: setting("NUMBER_A") },
+      { name: "b", phone: setting("NUMBER_B") },
+    ],
+    here: import.meta.dirname,
   });
-  await writeFile(`${here}/calls.json`, JSON.stringify(await listFor(here)));
-  console.log(made.length > 0 ? `새로 남긴 통화: ${made.join(", ")}` : "새로 남길 통화가 없어요.");
+  console.log(changed.length > 0 ? `달라진 기록: ${changed.join(", ")}` : "새로 남길 것이 없어요.");
   if (process.env.GITHUB_OUTPUT) {
-    await appendFile(process.env.GITHUB_OUTPUT, `files<<END\n${made.join("\n")}\nEND\n`);
+    await appendFile(process.env.GITHUB_OUTPUT, `files<<END\n${changed.join("\n")}\nEND\n`);
   }
 }

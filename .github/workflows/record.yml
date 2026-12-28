@@ -1,4 +1,4 @@
-# 한 시간마다 전화 회사에서 새 통화를 읽어 기록을 남기고, 서명하고, 웹페이지를 다시 올려요.
+# 한 시간마다 전화 회사에서 새 통화를 읽어 기록에 더하고, 서명하고, 누구나 읽는 주소에 올려요.
 name: record
 
 on:
@@ -27,65 +27,70 @@ jobs:
       url: ${{ steps.page.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7.0.1
-      # 녹음 원본은 나만 보는 저장소에 통째로 보관해요. 전화 회사는 90일 뒤에 지워요.
-      - uses: actions/checkout@v7.0.1
-        with:
-          repository: genie49/english-log-vault
-          ssh-key: ${{ secrets.VAULT_KEY }}
-          path: vault
-      - run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: 22
       - run: node --test record.test.mts
 
+      # 확인하지 않고 이어 쓰면, 손으로 고친 기록에 새로 서명해 주게 돼요.
+      - name: 지금 기록이 서명한 그대로인지 보기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for file in a.json b.json; do
+            [ ! -e "$file" ] || gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/record.yml"
+          done
+
       - id: record
+        name: 새 통화 더하기
         run: node record.mts
         env:
           PHONE_KEY: ${{ secrets.PHONE_KEY }}
           PHONE_ACCOUNT: ${{ secrets.PHONE_ACCOUNT }}
-          MY_NUMBER: ${{ secrets.MY_NUMBER }}
-          VAULT: vault
+          NUMBER_A: ${{ secrets.NUMBER_A }}
+          NUMBER_B: ${{ secrets.NUMBER_B }}
 
+      - run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      # 전화 회사는 녹음을 90일 뒤에 지워요. 그래서 원본을 나만 보는 저장소에 옮겨 둬요.
+      - uses: actions/checkout@v7.0.1
+        if: hashFiles('originals/*.wav')
+        with:
+          repository: genie49/english-log-vault
+          ssh-key: ${{ secrets.VAULT_KEY }}
+          path: vault
+          # 그동안 쌓인 녹음까지 내려받지 않게 해요.
+          sparse-checkout: README.md
+          sparse-checkout-cone-mode: false
       - name: 녹음 원본 보관하기
-        if: steps.record.outputs.files
+        if: hashFiles('originals/*.wav')
         working-directory: vault
         run: |
-          git add -A
+          mv ../originals/*.wav .
+          git add --sparse -- *.wav
           git diff --cached --quiet && exit 0
           git commit -qm "녹음 보관하기"
           git push -q
 
-      - id: sign
-        name: 새 기록에 서명하기
+      - name: 달라진 기록에 서명하기
         if: steps.record.outputs.files
         uses: actions/attest@v4.2.2
         with:
           subject-path: ${{ steps.record.outputs.files }}
-
       - name: 기록 올리기
         if: steps.record.outputs.files
-        env:
-          FILES: ${{ steps.record.outputs.files }}
-          URL: ${{ steps.sign.outputs.attestation-url }}
         run: |
-          at=$(TZ=Asia/Seoul date +%FT%T%:z)
-          for file in $FILES; do
-            jq --arg call "$(basename "$file" .json)" --arg at "$at" --arg url "$URL" \
-              '.[$call] = {at: $at, url: $url}' signatures.json > next.json
-            mv next.json signatures.json
-          done
-          git add calls signatures.json
+          git add a.json b.json
           git commit -qm "통화 기록 남기기"
           git push -q
 
-      - name: 웹페이지에 올릴 것 모으기
+      - name: 누구나 읽는 주소에 올릴 것 모으기
         if: steps.record.outputs.files || github.event_name != 'schedule'
         run: |
           mkdir site
-          cp -r index.html calls.json signatures.json calls voices site/
+          cp -r index.html a.json b.json voices site/
       - uses: actions/upload-pages-artifact@v5.0.1
         if: steps.record.outputs.files || github.event_name != 'schedule'
         with:
