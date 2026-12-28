@@ -79,22 +79,39 @@ jobs:
         uses: actions/attest@v4.2.2
         with:
           subject-path: ${{ steps.record.outputs.files }}
-      - name: 기록 올리기
-        if: steps.record.outputs.files
+
+      # 새기는 곳이 잠깐 답하지 않아도 기록은 올리고, 못 새긴 것은 한 시간 뒤에 다시 해요.
+      - name: 통화마다 비트코인에 지문 새기기
+        run: |
+          shopt -s nullglob
+          ots() { pipx run --spec opentimestamps-client==0.8.0 ots "$@"; }
+          for row in bitcoin/*.json; do
+            [ -e "$row.ots" ] || ots stamp "$row" || echo "::warning::$row 를 아직 새기지 못했어요."
+          done
+          # 블록에 들어가기까지 몇 시간 걸려요. 들어갔으면 그 증거를 파일에 채워요.
+          for proof in bitcoin/*.ots; do
+            ots upgrade "$proof" || true
+          done
+          rm -f bitcoin/*.bak
+      - id: push
+        name: 기록 올리기
         run: |
           git add a.json b.json
+          [ ! -d bitcoin ] || git add bitcoin
+          git diff --cached --quiet && exit 0
           git commit -qm "통화 기록 남기기"
           git push -q
+          echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: 누구나 읽는 주소에 올릴 것 모으기
-        if: steps.record.outputs.files || github.event_name != 'schedule'
+        if: steps.push.outputs.changed || github.event_name != 'schedule'
         run: |
           mkdir site
-          cp -r index.html a.json b.json voices site/
+          cp -r index.html a.json b.json voices bitcoin site/
       - uses: actions/upload-pages-artifact@v5.0.1
-        if: steps.record.outputs.files || github.event_name != 'schedule'
+        if: steps.push.outputs.changed || github.event_name != 'schedule'
         with:
           path: site
       - id: page
         uses: actions/deploy-pages@v5.0.1
-        if: steps.record.outputs.files || github.event_name != 'schedule'
+        if: steps.push.outputs.changed || github.event_name != 'schedule'

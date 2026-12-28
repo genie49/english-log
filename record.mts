@@ -73,6 +73,7 @@ const guideTo = (name: Name) => ({
   check: [
     `서명은 이 파일 안이 아니라 GitHub에 있어요. 파일을 ${name}.json으로 내려받고 GitHub CLI로 gh attestation verify ${name}.json --repo ${REPO} --signer-workflow ${REPO}/.github/workflows/record.yml 을 실행해요. 통과하면 GitHub가 서명한 뒤로 한 글자도 바뀌지 않은 거예요.`,
     `GitHub CLI가 없으면 파일의 SHA-256을 구해 https://api.github.com/repos/${REPO}/attestations/sha256:<지문> 을 열어요. 404가 나오면 서명이 없는 파일이에요.`,
+    `GitHub를 믿지 않아도 되게, 통화 한 줄마다 지문을 비트코인 블록체인에도 새겨요. 첫 통화는 ${SITE}/bitcoin/${name}-0001.json 과 같은 주소에 .ots를 붙인 파일이고, 숫자가 calls의 number예요. 줄의 내용이 calls와 같은지 보고, 두 파일을 받아 uvx --from opentimestamps-client ots --no-bitcoin verify ${name}-0001.json.ots 를 실행하면 블록 번호와 merkleroot가 나와요. 아무 비트코인 탐색기에서나 그 블록의 merkle root가 같은지 보면, 그 줄이 그 블록의 시각보다 먼저 있었다는 뜻이에요. 그 시각이 recordedAt보다 며칠씩 늦으면 나중에 새로 쓴 줄일 수 있어요. 새기는 데 몇 시간 걸려서 갓 남긴 통화는 Pending으로 나와요.`,
     `지난 줄이 바뀌거나 사라진 적이 있는지, 읽는 코드가 바뀐 적이 있는지는 https://github.com/${REPO}/commits/main 에서 봐요.`,
   ],
   limits: [
@@ -119,6 +120,7 @@ export async function record(options: Options): Promise<string[]> {
     const before = existsSync(path) ? await readFile(path, "utf8") : undefined;
     const known: Entry[] = before ? JSON.parse(before).calls : [];
     const calls = [...known, ...(await newEntries(options, name, phone, known))];
+    await writeRows(options.here, name, calls);
     const openVoices = await openVoicesOf(options.here, name, calls);
     const after = textOf({ ...guideTo(name), openVoices }, calls);
     if (after === before) continue;
@@ -165,6 +167,18 @@ async function newEntries(
   return made;
 }
 
+/**
+ * 통화마다 그 한 줄만 담은 파일을 둬요. 자동 작업이 이 파일의 지문을 비트코인에 새겨요.
+ * 기록 전체를 새기면 통화가 늘 때마다 새 날짜가 되어서, 지난 통화가 그때 있었다는 증거가 되지 않아요.
+ */
+async function writeRows(here: string, name: Name, calls: Entry[]): Promise<void> {
+  await mkdir(`${here}/bitcoin`, { recursive: true });
+  for (const call of calls) {
+    const path = `${here}/bitcoin/${fileNameOf(name, call.number)}.json`;
+    if (!existsSync(path)) await writeFile(path, `${JSON.stringify(call)}\n`);
+  }
+}
+
 /** 본인이 열어 둔 녹음의 주소예요. 바꿔 넣은 녹음이 섞이지 않게 지문이 기록과 같은 것만 실어요. */
 async function openVoicesOf(here: string, name: Name, calls: Entry[]): Promise<string[]> {
   const open: string[] = [];
@@ -194,8 +208,8 @@ const gradeOf = (value: number) =>
     Math.abs(one[1] - value) <= Math.abs(near[1] - value) ? one : near,
   )[0];
 const rounded = (value: number) => Math.round(value * 100) / 100;
-const voiceFileOf = (name: Name, number: number) =>
-  `${name}-${String(number).padStart(4, "0")}.wav`;
+const fileNameOf = (name: Name, number: number) => `${name}-${String(number).padStart(4, "0")}`;
+const voiceFileOf = (name: Name, number: number) => `${fileNameOf(name, number)}.wav`;
 const fingerprintOf = (file: Buffer) => createHash("sha256").update(file).digest("hex");
 const inKorea = (at: Date) =>
   `${at.toLocaleString("sv-SE", { timeZone: "Asia/Seoul" }).replace(" ", "T")}+09:00`;

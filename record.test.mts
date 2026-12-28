@@ -108,7 +108,7 @@ test("사람마다 파일을 따로 두고, 누구인지는 적지 않아요", a
 });
 
 test("이미 남긴 통화는 다시 쓰지 않고, 새 통화만 한 줄 더해요", async (t) => {
-  const { world, run, textOf, logOf } = await setUp(t);
+  const { here, world, run, textOf, logOf } = await setUp(t);
   const numbers = { friend: "Emma", words: 10, level: null };
   assert.deepEqual(await run(), ["a.json", "b.json"]);
   assert.deepEqual((await logOf("a")).calls, []);
@@ -123,6 +123,9 @@ test("이미 남긴 통화는 다시 쓰지 않고, 새 통화만 한 줄 더해
   const [linesBefore, linesAfter] = [before.split("\n"), (await textOf("a")).split("\n")];
   assert.equal(linesAfter.length, linesBefore.length + 1);
   assert.equal((await logOf("a")).calls[0].words, 10);
+  assert.deepEqual(await readdir(`${here}/bitcoin`), ["a-0001.json", "a-0002.json"]);
+  const row = await readFile(`${here}/bitcoin/a-0001.json`, "utf8");
+  assert.deepEqual(JSON.parse(row), (await logOf("a")).calls[0]);
   assert.deepEqual(await run(), []);
 });
 
