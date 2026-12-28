@@ -25,6 +25,7 @@
   },
   "openVoices": [],
   "calls": [
-
+    {"number":1,"date":"2026-12-28","recordedAt":"2026-12-29T05:48:39+09:00","friend":"Emma","calledBy":"me","seconds":60,"words":21,"wordsPerMinute":21,"level":null,"voice":"c7c3f7af6b367bd70f5e1eec96ac6dfc74c9bd6b25465bddd02388336fe7dcea","callId":"CA55c1a2a5fffc7969346d4984a5c04cc7"},
+    {"number":2,"date":"2026-12-28","recordedAt":"2026-12-29T05:48:39+09:00","friend":"Emma","calledBy":"me","seconds":56,"words":14,"wordsPerMinute":15,"level":null,"voice":"97766681bafff55fa8a76eb000d16d5fbc538fa38a72e9fc1670cb69f49872f8","callId":"CA22e3ccbb61092d5ad4ac5e5ce8cb84c5"}
   ]
 }
