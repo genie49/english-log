@@ -1,0 +1,29 @@
+{
+  "about": "AI 친구와 실제 전화로 영어 수다를 떤 기록이에요. 저장소 주인과 함께 쓰는 사람의 기록이에요. 통화가 끝나면 GitHub Actions가 전화 회사에서 통화 시간과 녹음을 직접 읽어 calls에 한 줄을 더하고, 파일 전체에 서명해요. 그래서 본인이 나중에 고치거나 빼도 드러나요.",
+  "check": [
+    "서명은 이 파일 안이 아니라 GitHub에 있어요. 파일을 b.json으로 내려받고 GitHub CLI로 gh attestation verify b.json --repo genie49/english-log --signer-workflow genie49/english-log/.github/workflows/record.yml 을 실행해요. 통과하면 GitHub가 서명한 뒤로 한 글자도 바뀌지 않은 거예요.",
+    "GitHub CLI가 없으면 파일의 SHA-256을 구해 https://api.github.com/repos/genie49/english-log/attestations/sha256:<지문> 을 열어요. 404가 나오면 서명이 없는 파일이에요.",
+    "지난 줄이 바뀌거나 사라진 적이 있는지, 읽는 코드가 바뀐 적이 있는지는 https://github.com/genie49/english-log/commits/main 에서 봐요."
+  ],
+  "limits": [
+    "words와 level은 통화를 받아쓴 글로 저장소 주인이 만든 서버가 센 값이에요. 맞는지는 녹음을 들어 봐야 알 수 있어요. 수준을 짐작하는 방법과 얼마나 맞는지는 https://github.com/genie49/got-a-minute/blob/main/docs/experiments/0002-speaking-level.md 에 있어요.",
+    "목소리의 주인이 본인인지도 녹음을 들어 봐야 알 수 있어요. openVoices에 있는 녹음만 열려 있고, 받아서 지문을 구하면 그 통화의 voice와 같아요."
+  ],
+  "fields": {
+    "number": "1부터 하나씩 늘어요. 빠진 번호가 있으면 누가 지운 거예요.",
+    "date": "한국 시간으로 통화한 날이에요.",
+    "recordedAt": "GitHub Actions가 이 통화를 남긴 때예요. 보통 통화가 끝나고 한 시간쯤 뒤예요.",
+    "friend": "통화한 AI 친구의 이름이에요.",
+    "calledBy": "friend면 친구가 걸어왔고, me면 본인이 먼저 걸었어요.",
+    "seconds": "전화 회사가 잰 통화 시간이에요.",
+    "words": "본인이 영어로 한 낱말 수예요. 한국어, um 같은 소리, 바로 되풀이한 말은 세지 않아요. null이면 세지 못한 거예요.",
+    "wordsPerMinute": "words를 통화 시간으로 나눈 값이에요. 친구가 말한 시간도 들어 있어서 말하는 빠르기보다 작게 나와요.",
+    "level": "이 통화까지 본인이 한 말로 짐작한 말하기 수준이에요. 실제 수준은 열에 일곱 번쯤 value에서 give만큼 위아래 안에 있어요. grades는 그 폭의 양 끝에 가까운 OPIc 등급 이름이에요(1 NH, 2 IL, 3 IM, 4 IH, 5 AL). 이름을 빌렸을 뿐 공식 성적이 아니에요. null이면 아직 짐작할 만큼 말하지 않은 거예요.",
+    "voice": "녹음 파일 전체의 SHA-256 지문이에요. null이면 녹음이 없는 통화예요.",
+    "callId": "전화 회사가 통화에 붙인 이름이에요."
+  },
+  "openVoices": [],
+  "calls": [
+
+  ]
+}
