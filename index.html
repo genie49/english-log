@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>전화로 늘려 가는 영어</title>
+    <meta
+      name="description"
+      content="AI 친구와 실제 전화로 나눈 영어 통화의 기록이에요. 통화가 끝날 때마다 GitHub가 서명해서, 본인도 고치거나 뺄 수 없어요."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23257de0'/%3E%3Cpath d='M8 20l5-6 4 3 7-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: #f9f9f9;
+        --surface: #ffffff;
+        --ink: #191919;
+        --muted: #666666;
+        --hairline: #e7e7e7;
+        --axis: #c2c2c2;
+        --series: #257de0;
+        --good: #006c10;
+        --bad: #b3261e;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #0b0b0b;
+          --surface: #191919;
+          --ink: #efefef;
+          --muted: #9c9c9c;
+          --hairline: #303030;
+          --axis: #474747;
+          --series: #338ced;
+          --good: #53c556;
+          --bad: #ff8a80;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font: 16px/1.65 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 56px 20px 80px;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(28px, 6vw, 40px);
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      h2 {
+        margin: 0 0 4px;
+        font-size: 18px;
+      }
+      section {
+        margin-top: 40px;
+      }
+      p {
+        margin: 0;
+      }
+      a {
+        color: inherit;
+        text-decoration-color: var(--axis);
+        text-underline-offset: 3px;
+      }
+      .lead {
+        margin-top: 12px;
+        max-width: 38em;
+        color: var(--muted);
+        font-size: 17px;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1px;
+        overflow: hidden;
+        border: 1px solid var(--hairline);
+        border-radius: 14px;
+        background: var(--hairline);
+      }
+      .stats > div {
+        padding: 18px 20px;
+        background: var(--surface);
+      }
+      .stats dt {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .stats dd {
+        margin: 2px 0 0;
+      }
+      .stats .value {
+        font-size: 28px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      .card {
+        position: relative;
+        padding: 20px;
+        border: 1px solid var(--hairline);
+        border-radius: 14px;
+        background: var(--surface);
+      }
+      .charts {
+        display: grid;
+        gap: 16px;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .legend svg {
+        margin-right: 6px;
+        vertical-align: -1px;
+      }
+      .plot {
+        display: block;
+        width: 100%;
+        height: 220px;
+        margin-top: 8px;
+        outline-offset: 4px;
+        touch-action: pan-y;
+      }
+      .plot text {
+        fill: var(--muted);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .tip {
+        position: absolute;
+        z-index: 1;
+        padding: 8px 12px;
+        border: 1px solid var(--hairline);
+        border-radius: 10px;
+        background: var(--surface);
+        box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+        font-size: 13px;
+        line-height: 1.5;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .tip strong {
+        display: block;
+        font-size: 15px;
+      }
+      .scroll {
+        overflow-x: auto;
+        overflow-y: hidden;
+        margin-top: 12px;
+        border: 1px solid var(--hairline);
+        border-radius: 14px;
+        background: var(--surface);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      th,
+      td {
+        padding: 10px 14px;
+        text-align: right;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      tbody tr {
+        border-top: 1px solid var(--hairline);
+      }
+      .left {
+        text-align: left;
+      }
+      .checked td {
+        padding-top: 0;
+        white-space: normal;
+      }
+      @media (max-width: 640px) {
+        thead {
+          display: none;
+        }
+        table,
+        tbody {
+          display: block;
+        }
+        tbody tr {
+          position: relative;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0 12px;
+          padding: 12px 84px 12px 16px;
+        }
+        td {
+          padding: 0;
+        }
+        td[data-label]::before {
+          content: attr(data-label) " ";
+          color: var(--muted);
+        }
+        td:has(> button) {
+          position: absolute;
+          top: 12px;
+          right: 16px;
+        }
+        tbody tr.checked {
+          padding: 0 16px 12px;
+        }
+      }
+      tbody tr.checked {
+        border-top: 0;
+      }
+      button {
+        padding: 5px 12px;
+        border: 1px solid var(--axis);
+        border-radius: 999px;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--ink);
+      }
+      :focus-visible {
+        outline: 2px solid var(--series);
+        outline-offset: 2px;
+      }
+      audio {
+        width: 190px;
+        height: 32px;
+        vertical-align: middle;
+      }
+      .good {
+        color: var(--good);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      .why {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 28px;
+      }
+      .why ol,
+      .why ul {
+        margin: 10px 0 0;
+        padding-left: 1.3em;
+      }
+      .why li + li {
+        margin-top: 8px;
+      }
+      pre {
+        overflow-x: auto;
+        margin: 12px 0 0;
+        padding: 14px 16px;
+        border: 1px solid var(--hairline);
+        border-radius: 10px;
+        background: var(--surface);
+        font-size: 13px;
+        line-height: 1.6;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>전화로 늘려 가는 영어</h1>
+        <p class="lead">
+          AI 친구와 실제 전화로 영어 수다를 떨어요. 통화가 끝날 때마다 자동으로 쌓이고, 저도 고치거나
+          뺄 수 없는 기록이에요.
+        </p>
+      </header>
+
+      <section id="empty" class="card" hidden>
+        <h2>아직 남긴 통화가 없어요</h2>
+        <p class="muted">첫 통화가 끝나고 한 시간쯤 지나면 여기에 나타나요.</p>
+      </section>
+
+      <section id="broken" class="card" hidden>
+        <h2 class="bad">빠진 번호가 있어요</h2>
+        <p class="muted">통화마다 1부터 차례로 번호가 붙어요. 비어 있는 번호는 누가 지운 기록이에요.</p>
+      </section>
+
+      <div id="filled" hidden>
+        <section>
+          <dl class="stats" id="stats"></dl>
+        </section>
+
+        <section class="charts" id="charts">
+          <figure class="card" style="margin: 0">
+            <h2>1분에 영어로 한 낱말</h2>
+            <p class="muted">통화 시간으로 나눈 값이에요. 친구가 말한 시간도 들어 있어요.</p>
+            <div class="legend">
+              <span
+                ><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="var(--axis)" /></svg
+                >통화 한 번</span
+              >
+              <span
+                ><svg width="18" height="10">
+                  <path d="M1 5h16" stroke="var(--series)" stroke-width="2" /></svg
+                >최근 다섯 통의 평균</span
+              >
+            </div>
+            <svg class="plot" id="speed" tabindex="0" role="img"></svg>
+          </figure>
+          <figure class="card" style="margin: 0">
+            <h2>말하기 수준</h2>
+            <p class="muted">
+              통화에서 한 말로 짐작한 값이에요. OPIc 등급 이름을 빌렸을 뿐 공식 성적은 아니에요.
+            </p>
+            <div class="legend">
+              <span
+                ><svg width="18" height="10">
+                  <path d="M1 5h16" stroke="var(--series)" stroke-width="2" /></svg
+                >짐작한 수준</span
+              >
+              <span
+                ><svg width="18" height="10">
+                  <rect width="18" height="10" rx="2" fill="var(--series)" opacity="0.14" /></svg
+                >실제 수준이 있을 만한 폭</span
+              >
+            </div>
+            <svg class="plot" id="level" tabindex="0" role="img"></svg>
+          </figure>
+        </section>
+        <section id="soon" class="card" hidden>
+          <p class="muted">통화가 세 번 쌓이면 여기에 늘어 가는 그래프가 그려져요.</p>
+        </section>
+
+        <section>
+          <h2>모든 통화</h2>
+          <p class="muted">
+            확인을 누르면 이 기록이 서명한 뒤로 바뀌지 않았는지 GitHub에 바로 물어봐요.
+          </p>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>번호</th>
+                  <th class="left">날짜</th>
+                  <th class="left">친구</th>
+                  <th>통화 시간</th>
+                  <th>영어 낱말</th>
+                  <th>1분에</th>
+                  <th class="left">목소리</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="calls"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section class="why">
+        <div>
+          <h2>왜 저도 고칠 수 없나요</h2>
+          <ol>
+            <li>
+              전화 회사가 통화를 통째로 녹음해요. 저는 이 파일을 고치거나 바꿔 넣을 수 없어요. 지우면
+              그 통화는 “녹음 없음”으로 남아요.
+            </li>
+            <li>
+              GitHub의 컴퓨터가 전화 회사에서 통화 시간과 녹음을 직접 읽어 와요. 녹음은 내용이 조금만
+              달라져도 완전히 바뀌는 지문으로 남겨요.
+              <a href="https://github.com/genie49/english-log/blob/main/record.mts">읽는 코드</a>는
+              공개돼 있어요.
+            </li>
+            <li>
+              GitHub가 기록마다 서명하고, 서명한 때를 아무도 지울 수 없는
+              <a href="https://docs.sigstore.dev/logging/overview/">공개 장부</a>에 남겨요. 나중에
+              숫자를 하나라도 바꾸면 서명이 맞지 않아요.
+            </li>
+          </ol>
+        </div>
+        <div>
+          <h2>이 기록만으로는 알 수 없는 것</h2>
+          <ul>
+            <li>
+              낱말 수와 수준은 통화를 받아쓴 글로
+              <a href="https://github.com/genie49/got-a-minute">제가 만든 서버</a>가 센 값이에요. 맞는지
+              보려면 녹음을 들어 봐야 해요.
+            </li>
+            <li>
+              목소리의 주인이 저인지는 들어 봐야 알 수 있어요. 녹음은 제가 고른 통화만 통째로 열어 둬요.
+              확인을 눌러 지문이 같으면 그때 그 녹음이에요.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section>
+        <h2>직접 확인하기</h2>
+        <p class="muted">
+          <a href="https://cli.github.com">GitHub CLI</a>가 있으면 이 페이지를 믿지 않고도 확인할 수
+          있어요.
+        </p>
+        <pre><code>git clone https://github.com/genie49/english-log
+cd english-log
+gh attestation verify calls/0001.json --repo genie49/english-log \
+  --signer-workflow genie49/english-log/.github/workflows/record.yml</code></pre>
+      </section>
+    </main>
+
+    <script type="module">
+      const REPO = "genie49/english-log";
+      const GRADES = [
+        ["NL", 0],
+        ["NM", 0.5],
+        ["NH", 1],
+        ["IL", 2],
+        ["IM", 3],
+        ["IH", 4],
+        ["AL", 5],
+      ];
+      const AVERAGE_OF = 5;
+      const ENOUGH_FOR_CHART = 3;
+
+      const find = (id) => document.getElementById(id);
+      const nameOf = (number) => String(number).padStart(4, "0");
+      const perMinute = ({ words, seconds }) => (words === null ? null : words / (seconds / 60));
+      const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+      const gradeOf = (value) =>
+        GRADES.reduce((near, one) =>
+          Math.abs(one[1] - value) <= Math.abs(near[1] - value) ? one : near,
+        )[0];
+      const gradesOf = ({ value, give }) => {
+        const [low, high] = [gradeOf(value - give), gradeOf(value + give)];
+        return low === high ? low : `${low}~${high}`;
+      };
+      const lengthOf = (seconds) => {
+        const minutes = Math.floor(seconds / 60);
+        if (minutes >= 60) return `${Math.floor(minutes / 60)}시간 ${minutes % 60}분`;
+        return minutes > 0 ? `${minutes}분 ${Math.round(seconds % 60)}초` : `${seconds}초`;
+      };
+
+      function make(tag, properties = {}, ...children) {
+        const element = document.createElement(tag);
+        Object.assign(element, properties);
+        element.append(...children);
+        return element;
+      }
+
+      function draw(tag, attributes, text) {
+        const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+        if (text !== undefined) element.textContent = text;
+        return element;
+      }
+
+      function showStats(calls) {
+        const said = calls.filter(({ words }) => words !== null);
+        const speeds = said.map(perMinute);
+        const levels = calls.filter(({ level }) => level).map(({ level }) => level);
+        const isLong = speeds.length >= 2 * AVERAGE_OF;
+        const then = mean(speeds.slice(0, AVERAGE_OF));
+        const now = mean(speeds.slice(isLong ? -AVERAGE_OF : 0));
+        const stats = [
+          ["통화", `${calls.length}통`, `${calls[0].date}부터`],
+          ["이야기한 시간", lengthOf(calls.reduce((sum, { seconds }) => sum + seconds, 0)), ""],
+          [
+            "1분에 영어로 한 낱말",
+            speeds.length > 0 ? `${Math.round(now)}개` : "아직 몰라요",
+            isLong ? `처음 다섯 통은 ${Math.round(then)}개였어요` : "",
+          ],
+          [
+            "말하기 수준 (짐작)",
+            levels.length > 0 ? gradesOf(levels.at(-1)) : "아직 몰라요",
+            levels.length > 1 && gradesOf(levels[0]) !== gradesOf(levels.at(-1))
+              ? `처음에는 ${gradesOf(levels[0])}였어요`
+              : "",
+          ],
+        ];
+        find("stats").append(
+          ...stats.map(([label, value, note]) =>
+            make(
+              "div",
+              {},
+              make("dt", { textContent: label }),
+              make("dd", { className: "value", textContent: value }),
+              make("dd", { className: "muted", textContent: note }),
+            ),
+          ),
+        );
+      }
+
+      /** 통화 순서대로 이어지는 선 그래프예요. 점마다 높이는 at(point)로 알려 줘요. */
+      function chart(svg, points, { ticks, at, dots, band, describe }) {
+        const card = svg.closest(".card");
+        const tip = make("div", { className: "tip", hidden: true });
+        card.append(tip);
+        let place = () => {};
+
+        const render = () => {
+          const [width, height] = [svg.clientWidth, svg.clientHeight];
+          const box = { left: 34, right: 12, top: 12, bottom: 24 };
+          const [low, high] = [ticks[0].value, ticks.at(-1).value];
+          const x = (index) =>
+            box.left + (index / (points.length - 1)) * (width - box.left - box.right);
+          const y = (value) => {
+            const share = (Math.min(high, Math.max(low, value)) - low) / (high - low);
+            return height - box.bottom - share * (height - box.top - box.bottom);
+          };
+          const path = (values) =>
+            values.map((value, index) => `${index ? "L" : "M"}${x(index)} ${y(value)}`).join("");
+          svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+          svg.replaceChildren(
+            ...ticks.flatMap(({ value, label }) => [
+              draw("line", {
+                x1: box.left,
+                x2: width - box.right,
+                y1: y(value),
+                y2: y(value),
+                stroke: value === low ? "var(--axis)" : "var(--hairline)",
+              }),
+              draw("text", { x: box.left - 8, y: y(value) + 4, "text-anchor": "end" }, label),
+            ]),
+          );
+          for (const [index, anchor] of [
+            [0, "start"],
+            [points.length - 1, "end"],
+          ]) {
+            const label = points[index].date.slice(5).replace("-", "/");
+            svg.append(draw("text", { x: x(index), y: height - 6, "text-anchor": anchor }, label));
+          }
+          if (band) {
+            const [upper, lower] = [points.map((one) => band(one)[1]), points.map((one) => band(one)[0])];
+            const back = lower.map((value, index) => `L${x(index)} ${y(value)}`).reverse();
+            svg.append(
+              draw("path", { d: `${path(upper)}${back.join("")}Z`, fill: "var(--series)", opacity: 0.14 }),
+            );
+          }
+          if (dots) {
+            for (const [index, one] of points.entries()) {
+              svg.append(draw("circle", { cx: x(index), cy: y(dots(one)), r: 4, fill: "var(--axis)" }));
+            }
+          }
+          svg.append(
+            draw("path", {
+              d: path(points.map(at)),
+              fill: "none",
+              stroke: "var(--series)",
+              "stroke-width": 2,
+              "stroke-linejoin": "round",
+              "stroke-linecap": "round",
+            }),
+          );
+          const hair = draw("line", { y1: box.top, y2: height - box.bottom, stroke: "var(--axis)" });
+          const mark = draw("circle", {
+            r: 5,
+            fill: "var(--series)",
+            stroke: "var(--surface)",
+            "stroke-width": 2,
+          });
+          svg.append(hair, mark);
+          place = (index) => {
+            hair.setAttribute("x1", x(index));
+            hair.setAttribute("x2", x(index));
+            mark.setAttribute("cx", x(index));
+            mark.setAttribute("cy", y(at(points[index])));
+            const isIdle = tip.hidden;
+            hair.style.display = isIdle ? "none" : "";
+            if (isIdle) return;
+            const [inner, outer] = [svg.getBoundingClientRect(), card.getBoundingClientRect()];
+            const left = inner.left - outer.left + x(index) + 12;
+            const isTight = left + tip.offsetWidth > card.clientWidth - 8;
+            tip.style.left = `${isTight ? left - tip.offsetWidth - 24 : left}px`;
+            tip.style.top = `${inner.top - outer.top + 8}px`;
+          };
+          place(shown);
+        };
+
+        let shown = points.length - 1;
+        const show = (index) => {
+          shown = Math.min(points.length - 1, Math.max(0, index));
+          const one = points[shown];
+          const [value, ...rest] = describe(one);
+          tip.hidden = false;
+          tip.replaceChildren(
+            make("strong", { textContent: value }),
+            ...[...rest, `${one.number}번째 통화 · ${one.date}`].map((text) =>
+              make("div", { className: "muted", textContent: text }),
+            ),
+          );
+          place(shown);
+        };
+        const hide = () => {
+          tip.hidden = true;
+          shown = points.length - 1;
+          place(shown);
+        };
+        svg.addEventListener("pointermove", ({ clientX }) => {
+          const { left, width } = svg.getBoundingClientRect();
+          show(Math.round(((clientX - left - 34) / (width - 46)) * (points.length - 1)));
+        });
+        svg.addEventListener("pointerleave", hide);
+        svg.addEventListener("focus", () => show(shown));
+        svg.addEventListener("blur", hide);
+        svg.addEventListener("keydown", ({ key }) => {
+          if (key === "ArrowLeft") show(shown - 1);
+          if (key === "ArrowRight") show(shown + 1);
+        });
+        new ResizeObserver(render).observe(svg);
+      }
+
+      function showCharts(calls) {
+        const said = calls.filter(({ words }) => words !== null);
+        const speeds = said.map((one, index) => ({
+          ...one,
+          speed: perMinute(one),
+          usual: mean(said.slice(Math.max(0, index - AVERAGE_OF + 1), index + 1).map(perMinute)),
+        }));
+        const levels = calls.filter(({ level }) => level);
+        find("speed").closest(".card").hidden = speeds.length < ENOUGH_FOR_CHART;
+        find("level").closest(".card").hidden = levels.length < ENOUGH_FOR_CHART;
+        find("charts").hidden = Math.max(speeds.length, levels.length) < ENOUGH_FOR_CHART;
+        find("soon").hidden = !find("charts").hidden;
+        if (speeds.length >= ENOUGH_FOR_CHART) {
+          const most = Math.max(...speeds.map(({ speed }) => speed));
+          const step = [5, 10, 20, 50].find((one) => most / one <= 5) ?? 100;
+          const count = Math.max(1, Math.ceil(most / step));
+          find("speed").setAttribute(
+            "aria-label",
+            `최근 다섯 통의 평균이 ${Math.round(speeds[0].usual)}개에서 ${Math.round(speeds.at(-1).usual)}개가 됐어요. 자세한 값은 아래 표에 있어요.`,
+          );
+          chart(find("speed"), speeds, {
+            ticks: Array.from({ length: count + 1 }, (_, index) => ({
+              value: index * step,
+              label: index * step,
+            })),
+            at: ({ usual }) => usual,
+            dots: ({ speed }) => speed,
+            describe: ({ speed, usual }) => [
+              `${Math.round(speed)}개`,
+              `최근 다섯 통 평균 ${Math.round(usual)}개`,
+            ],
+          });
+        }
+        if (levels.length >= ENOUGH_FOR_CHART) {
+          find("level").setAttribute(
+            "aria-label",
+            `짐작한 수준이 ${gradesOf(levels[0].level)}에서 ${gradesOf(levels.at(-1).level)}가 됐어요.`,
+          );
+          chart(find("level"), levels, {
+            ticks: GRADES.filter(([, value]) => Number.isInteger(value)).map(([label, value]) => ({
+              value,
+              label,
+            })),
+            at: ({ level }) => level.value,
+            band: ({ level }) => [level.value - level.give, level.value + level.give],
+            describe: ({ level }) => [
+              gradeOf(level.value),
+              `실제로는 ${gradesOf(level)}일 수 있어요`,
+            ],
+          });
+        }
+      }
+
+      const fingerprint = async (path) => {
+        const file = await fetch(path, { cache: "no-store" });
+        const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+        return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      };
+
+      /** 이 기록 파일의 지문을 이 브라우저에서 새로 만들어, 그 지문에 서명한 적이 있는지 GitHub에 물어요. */
+      async function check(call, signature) {
+        const name = nameOf(call.number);
+        const print = await fingerprint(`calls/${name}.json`);
+        const answer = await fetch(`https://api.github.com/repos/${REPO}/attestations/sha256:${print}`);
+        const link = signature && make("a", { href: signature.url, textContent: "서명 보기" });
+        if (answer.status === 404) {
+          return ["bad", "✕ 서명이 없어요. 서명한 뒤에 바뀐 기록이에요."];
+        }
+        if (!answer.ok) {
+          return ["", "지금은 GitHub에 물어볼 수 없어요. 조금 뒤에 다시 눌러 주세요. ", link ?? ""];
+        }
+        if (call.isOpen && (await fingerprint(`voices/${name}.wav`)) !== call.voice) {
+          return ["bad", "✕ 열어 둔 녹음의 지문이 달라요. 그때 그 녹음이 아니에요."];
+        }
+        const when = signature ? `${signature.at.slice(0, 16).replace("T", " ")}에 ` : "";
+        const voice = call.isOpen ? " 열어 둔 녹음도 그때 그대로예요." : "";
+        return ["good", `✓ ${when}서명한 그대로예요.${voice} `, link ?? ""];
+      }
+
+      /** 좁은 화면에서는 표의 머리글이 없어서 칸마다 이름을 붙여요. */
+      function named(label, value) {
+        const cell = make("td", { textContent: value });
+        cell.dataset.label = label;
+        return cell;
+      }
+
+      function showCalls(calls, signatures) {
+        for (const call of calls.toReversed()) {
+          const { number, date, friend, calledBy, seconds, words, voice, isOpen } = call;
+          const speed = perMinute(call);
+          const who = friend ?? "친구";
+          const button = make("button", { type: "button", textContent: "확인" });
+          button.setAttribute("aria-label", `${number}번 통화 확인`);
+          const row = make(
+            "tr",
+            {},
+            make("td", { textContent: number }),
+            make("td", { className: "left", textContent: date }),
+            make("td", {
+              className: "left",
+              textContent: calledBy === "friend" ? `${who}가 건 전화` : `${who}에게 건 전화`,
+            }),
+            make("td", { textContent: lengthOf(seconds) }),
+            named("영어 낱말", words === null ? "–" : words.toLocaleString("ko")),
+            named("1분에", speed === null ? "–" : Math.round(speed)),
+            make(
+              "td",
+              { className: "left" },
+              isOpen
+                ? make("audio", { controls: true, preload: "none", src: `voices/${nameOf(number)}.wav` })
+                : make("span", {
+                    className: "muted",
+                    textContent: voice ? "잠겨 있어요" : "녹음 없음",
+                    title: voice ? `지문 ${voice}` : "",
+                  }),
+            ),
+            make("td", {}, button),
+          );
+          if (!isOpen) row.children[6].dataset.label = "목소리";
+          const cell = make("td", { colSpan: 8, className: "left" });
+          cell.setAttribute("role", "status");
+          const answer = make("tr", { className: "checked", hidden: true }, cell);
+          button.addEventListener("click", async () => {
+            button.disabled = true;
+            answer.hidden = false;
+            cell.replaceChildren(make("span", { className: "muted", textContent: "확인하고 있어요…" }));
+            const [tone, ...said] = await check(call, signatures[nameOf(number)]).catch(() => [
+              "",
+              "확인하지 못했어요. 인터넷에 이어져 있는지 봐 주세요.",
+            ]);
+            cell.replaceChildren(make("span", { className: tone }, ...said));
+            button.disabled = false;
+          });
+          find("calls").append(row, answer);
+        }
+      }
+
+      const read = (path, otherwise) =>
+        fetch(path, { cache: "no-store" }).then((file) => (file.ok ? file.json() : otherwise));
+      const [calls, signatures] = await Promise.all([
+        read("calls.json", []),
+        read("signatures.json", {}),
+      ]);
+      find("empty").hidden = calls.length > 0;
+      find("filled").hidden = calls.length === 0;
+      find("broken").hidden = calls.every(({ number }, index) => number === index + 1);
+      if (calls.length > 0) {
+        showStats(calls);
+        showCharts(calls);
+        showCalls(calls, signatures);
+      }
+    </script>
+  </body>
+</html>
