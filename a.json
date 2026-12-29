@@ -25,6 +25,6 @@
   },
   "openVoices": [],
   "calls": [
-
+    {"number":1,"date":"2026-12-29","recordedAt":"2026-12-29T12:41:57+09:00","friend":"Victor","calledBy":"me","seconds":274,"words":234,"wordsPerMinute":51,"level":{"value":2.51,"give":0.77,"grades":"IL~IM"},"voice":"0512ac8648d2774466c45b04af2c3a09a51709433a613098b0fc888bd2782e72","callId":"CA6aaf3c9e82709addb3d0030f177dc421"}
   ]
 }
