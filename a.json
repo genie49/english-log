@@ -26,6 +26,7 @@
   "openVoices": [],
   "calls": [
     {"number":1,"date":"2026-12-29","recordedAt":"2026-12-29T12:41:57+09:00","friend":"Victor","calledBy":"me","seconds":274,"words":234,"wordsPerMinute":51,"level":{"value":2.51,"give":0.77,"grades":"IL~IM"},"voice":"0512ac8648d2774466c45b04af2c3a09a51709433a613098b0fc888bd2782e72","callId":"CA6aaf3c9e82709addb3d0030f177dc421"},
-    {"number":2,"date":"2026-12-30","recordedAt":"2026-12-31T02:40:38+09:00","friend":"Victor","calledBy":"me","seconds":10,"words":0,"wordsPerMinute":0,"level":{"value":2.51,"give":0.77,"grades":"IL~IM"},"voice":"27ec2fcc2497f4aa8aae057eb8db6af912cba260ec8307ab58f6dde501768b4e","callId":"CA67e6308c883f041458bf3aeea8ef732e"}
+    {"number":2,"date":"2026-12-30","recordedAt":"2026-12-31T02:40:38+09:00","friend":"Victor","calledBy":"me","seconds":10,"words":0,"wordsPerMinute":0,"level":{"value":2.51,"give":0.77,"grades":"IL~IM"},"voice":"27ec2fcc2497f4aa8aae057eb8db6af912cba260ec8307ab58f6dde501768b4e","callId":"CA67e6308c883f041458bf3aeea8ef732e"},
+    {"number":3,"date":"2026-12-31","recordedAt":"2026-12-31T08:37:03+09:00","friend":"Victor","calledBy":"me","seconds":223,"words":204,"wordsPerMinute":55,"level":{"value":2.61,"give":0.71,"grades":"IL~IM"},"voice":"841dc6ce04b2fe27bde7e301913676b890f1c358e40756d12e74876644129d29","callId":"CA43af66f6d2bac7c1225788c8e2e9b8f7"}
   ]
 }
